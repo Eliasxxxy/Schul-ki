@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schul-KI – Probe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f4f6fb; color: #1d2433; height: 100vh; display: flex; flex-direction: column; }
+  header { background: #3b5bdb; color: white; padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 1.2rem; flex: 1; }
+  select, button, input, textarea { font: inherit; border-radius: 8px; border: 1px solid #cdd3e0; padding: 8px 10px; }
+  header select, header button { border: none; }
+  button { cursor: pointer; }
+  #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; max-width: 800px; width: 100%; margin: 0 auto; }
+  .msg { padding: 12px 14px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; line-height: 1.5; }
+  .user { background: #3b5bdb; color: white; align-self: flex-end; }
+  .ai { background: white; align-self: flex-start; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .error { background: #ffe3e3; color: #a51111; align-self: center; }
+  .msg .bilder { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .msg .bilder img { height: 60px; border-radius: 6px; }
+  form { display: flex; gap: 8px; padding: 12px; max-width: 800px; width: 100%; margin: 0 auto; }
+  textarea { flex: 1; resize: none; height: 52px; }
+  .blau { background: #3b5bdb; color: white; border: none; padding: 0 20px; }
+  .blau:disabled { opacity: .5; }
+  #keyBox { background: #fff8db; padding: 14px; text-align: center; display: none; }
+  #keyBox input { width: min(400px, 90%); margin: 8px 0; }
+  #keyBox a { color: #3b5bdb; }
+
+  /* Probe-Bereich */
+  #probeBox { display: none; background: white; max-width: 800px; width: calc(100% - 24px); margin: 12px auto 0; padding: 14px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  #probeBox h2 { font-size: 1rem; margin-bottom: 10px; }
+  .zeile { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  #vorschau { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .thumb { position: relative; }
+  .thumb img { height: 80px; border-radius: 8px; border: 1px solid #cdd3e0; display: block; }
+  .thumb .nr { position: absolute; top: 4px; left: 4px; background: #3b5bdb; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
+  .thumb .weg { position: absolute; top: 2px; right: 2px; background: #e03131; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; padding: 0; font-size: .8rem; }
+  #infoText { width: 100%; height: 70px; resize: vertical; margin-bottom: 10px; }
+  #probeStart { padding: 10px 20px; }
+  .hinweis { font-size: .85rem; color: #5c667a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎓 Schul-KI <a href="./" style="color:white;font-size:.8rem;font-weight:normal;margin-left:8px">← zur normalen KI</a></h1>
+  <select id="fach">
+    <option>Allgemein</option><option>Mathe</option><option>Deutsch</option>
+    <option>Englisch</option><option>Physik</option><option>Chemie</option>
+    <option>Biologie</option><option>Geschichte</option><option>Erdkunde</option>
+  </select>
+  <select id="modus">
+    <option value="erklaeren">Erklären</option>
+    <option value="tutor">Tutor (nur Hinweise)</option>
+    <option value="quiz">Quiz mich ab</option>
+    <option value="probe" selected>📝 Probe erstellen</option>
+  </select>
+  <button id="neu">Neuer Chat</button>
+  <button id="keyBtn">🔑</button>
+</header>
+
+<div id="keyBox">
+  <div>Gib deinen kostenlosen Gemini API-Schlüssel ein
+    (<a href="https://aistudio.google.com/apikey" target="_blank">hier holen</a>):</div>
+  <input id="keyInput" type="password" placeholder="API-Schlüssel"><br>
+  <button id="keySave">Speichern</button>
+</div>
+
+<div id="probeBox">
+  <h2>📝 Probe aus deinen Infos erstellen</h2>
+  <div class="zeile">
+    <button id="bildBtn">📷 Bilder hinzufügen</button>
+    <input id="bildInput" type="file" accept="image/*" multiple hidden>
+    <span class="hinweis">Die Nummer zeigt die Reihenfolge. Füge die Bilder nacheinander hinzu.</span>
+  </div>
+  <div id="vorschau"></div>
+  <textarea id="infoText" placeholder="Optional: zusätzlicher Text, z. B. „Napoleon wurde 1769 auf Korsika geboren …“"></textarea>
+  <div class="zeile">
+    <label>Reihenfolge:
+      <select id="reihenfolge">
+        <option value="reihe">Der Reihe nach (Bild 1, 2, 3 …)</option>
+        <option value="zufall">Zufällig gemischt</option>
+      </select>
+    </label>
+    <label>Fragen:
+      <select id="anzahl">
+        <option>5</option><option selected>10</option><option>15</option><option>20</option>
+      </select>
+    </label>
+    <button id="probeStart" class="blau">Probe erstellen</button>
+  </div>
+</div>
+
+<div id="chat"></div>
+
+<form id="form">
+  <textarea id="input" placeholder="Stell deine Frage…"></textarea>
+  <button id="send" class="blau">Senden</button>
+</form>
+
+<script>
+const MODEL = "gemini-3.5-flash-lite";
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const keyBox = document.getElementById("keyBox");
+const probeBox = document.getElementById("probeBox");
+const vorschau = document.getElementById("vorschau");
+let verlauf = [];
+let bilder = []; // { url, data, mime }
+
+const modi = {
+  erklaeren: "Erkläre Dinge klar, Schritt für Schritt, mit Beispielen.",
+  tutor: "Gib NIE direkt die Lösung. Hilf mit Fragen und Hinweisen, damit der Schüler selbst draufkommt.",
+  quiz: "Stelle dem Schüler nacheinander einzelne Fragen zum Thema, warte auf die Antwort und gib Feedback.",
+  probe: `Du bist ein Lehrer, der aus den Lernmaterialien des Schülers eine Probe (Test) erstellt.
+Stelle NUR Fragen zu Inhalten, die wirklich in den Bildern oder im Text stehen. Nummeriere die Fragen.
+Gib in der Probe KEINE Lösungen an.
+Wenn der Schüler danach seine Antworten schickt: korrigiere jede Antwort (✅ richtig / ❌ falsch mit der richtigen Lösung), zähle die Punkte und gib am Ende eine Schulnote von 1 bis 6.
+Wenn der Schüler nach den Lösungen fragt, gib sie ihm.`
+};
+
+function systemPrompt() {
+  const fach = document.getElementById("fach").value;
+  const modus = document.getElementById("modus").value;
+  return `Du bist ein freundlicher Lernhelfer für Schüler. Fach: ${fach}. ${modi[modus]}
+Antworte auf Deutsch, einfach und verständlich. Verwende keine Markdown-Zeichen wie ** oder #.`;
+}
+
+function getKey() { return localStorage.getItem("geminiKey"); }
+
+function zeige(text, typ, bildUrls) {
+  const div = document.createElement("div");
+  div.className = "msg " + typ;
+  if (bildUrls && bildUrls.length) {
+    const reihe = document.createElement("div");
+    reihe.className = "bilder";
+    bildUrls.forEach(u => { const img = document.createElement("img"); img.src = u; reihe.appendChild(img); });
+    div.appendChild(reihe);
+  }
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function begruessung() {
+  chat.innerHTML = "";
+  verlauf = [];
+  const probe = document.getElementById("modus").value === "probe";
+  probeBox.style.display = probe ? "block" : "none";
+  input.placeholder = probe ? "Schick hier deine Antworten, z. B. „1. 1769  2. Korsika …“" : "Stell deine Frage…";
+  zeige(probe
+    ? "Füge oben Bilder von deinen Lernzetteln hinzu (z. B. über Napoleon), wähle die Reihenfolge und klick auf „Probe erstellen“. Danach schreibst du deine Antworten unten rein und ich korrigiere sie. ✏️"
+    : "Hallo! 👋 Wähle oben ein Fach und einen Modus und stell mir eine Frage.", "ai");
+}
+
+// Bilder verkleinern, damit sie schnell hochgeladen werden
+function bildLaden(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600;
+      const f = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * f);
+      c.height = Math.round(img.height * f);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", 0.85);
+      URL.revokeObjectURL(img.src);
+      resolve({ url, data: url.split(",")[1], mime: "image/jpeg" });
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function vorschauZeigen() {
+  vorschau.innerHTML = "";
+  bilder.forEach((b, i) => {
+    const t = document.createElement("div");
+    t.className = "thumb";
+    t.innerHTML = `<img src="${b.url}"><span class="nr">${i + 1}</span><button class="weg" title="Entfernen">✕</button>`;
+    t.querySelector(".weg").onclick = () => { bilder.splice(i, 1); vorschauZeigen(); };
+    vorschau.appendChild(t);
+  });
+}
+
+document.getElementById("bildBtn").onclick = () => document.getElementById("bildInput").click();
+document.getElementById("bildInput").onchange = async e => {
+  for (const file of e.target.files) {
+    try { bilder.push(await bildLaden(file)); } catch { zeige("Ein Bild konnte nicht geladen werden.", "error"); }
+  }
+  e.target.value = "";
+  vorschauZeigen();
+};
+
+function mischen(liste) {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function frageKI(warte) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${getKey()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt() }] },
+        contents: verlauf
+      })
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "Unbekannter Fehler");
+  const antwort = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "(Keine Antwort)";
+  warte.textContent = antwort;
+  verlauf.push({ role: "model", parts: [{ text: antwort }] });
+}
+
+document.getElementById("probeStart").onclick = async () => {
+  if (!getKey()) { keyBox.style.display = "block"; return; }
+  const text = document.getElementById("infoText").value.trim();
+  if (!bilder.length && !text) { zeige("Füge zuerst Bilder oder Text hinzu.", "error"); return; }
+
+  const zufall = document.getElementById("reihenfolge").value === "zufall";
+  const anzahl = document.getElementById("anzahl").value;
+  const liste = zufall ? mischen(bilder) : bilder;
+
+  const auftrag = zufall
+    ? `Erstelle eine Probe mit ${anzahl} Fragen. Die Fragen sollen ZUFÄLLIG GEMISCHT sein: springe zwischen den Bildern hin und her, nicht nach Bildern sortiert.`
+    : `Erstelle eine Probe mit ${anzahl} Fragen. Halte dich STRENG an die Reihenfolge: zuerst alle Fragen zu Bild 1, dann zu Bild 2, dann zu Bild 3 usw.${text ? " Fragen zum zusätzlichen Text kommen am Ende." : ""} Verteile die Fragen möglichst gleichmäßig auf alle Bilder.`;
+
+  const parts = [{ text: auftrag }];
+  liste.forEach((b, i) => {
+    parts.push({ text: `Bild ${i + 1}:` });
+    parts.push({ inlineData: { mimeType: b.mime, data: b.data } });
+  });
+  if (text) parts.push({ text: "Zusätzlicher Text:\n" + text });
+
+  // Neue Probe = neuer Verlauf
+  chat.innerHTML = "";
+  verlauf = [{ role: "user", parts }];
+  zeige(`Erstelle eine Probe mit ${anzahl} Fragen (${zufall ? "zufällig gemischt" : "der Reihe nach"}).`, "user", liste.map(b => b.url));
+
+  const btn = document.getElementById("probeStart");
+  btn.disabled = true;
+  const warte = zeige("Ich erstelle deine Probe…", "ai");
+  try {
+    await frageKI(warte);
+  } catch (err) {
+    warte.remove();
+    verlauf = [];
+    zeige("Fehler: " + err.message, "error");
+  }
+  btn.disabled = false;
+};
+
+document.getElementById("keyBtn").onclick = () => {
+  keyBox.style.display = keyBox.style.display === "block" ? "none" : "block";
+};
+document.getElementById("keySave").onclick = () => {
+  const k = document.getElementById("keyInput").value.trim();
+  if (k) { localStorage.setItem("geminiKey", k); keyBox.style.display = "none"; }
+};
+document.getElementById("neu").onclick = begruessung;
+document.getElementById("fach").onchange = begruessung;
+document.getElementById("modus").onchange = begruessung;
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("form").requestSubmit(); }
+});
+
+document.getElementById("form").onsubmit = async e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  if (!getKey()) { keyBox.style.display = "block"; return; }
+
+  zeige(text, "user");
+  verlauf.push({ role: "user", parts: [{ text }] });
+  input.value = "";
+  sendBtn.disabled = true;
+  const warte = zeige("Denke nach…", "ai");
+  try {
+    await frageKI(warte);
+  } catch (err) {
+    warte.remove();
+    verlauf.pop();
+    zeige("Fehler: " + err.message, "error");
+  }
+  sendBtn.disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+};
+
+begruessung();
+if (!getKey()) keyBox.style.display = "block";
+</script>
+</body>
+</html>
