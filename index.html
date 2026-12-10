@@ -4,46 +4,96 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Schul-KI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: #f4f6fb; color: #1d2433; height: 100vh; display: flex; flex-direction: column; }
-  header { background: #3b5bdb; color: white; padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  header h1 { font-size: 1.2rem; flex: 1; }
-  select, button, input, textarea { font: inherit; border-radius: 8px; border: 1px solid #cdd3e0; padding: 8px 10px; }
-  header select, header button { border: none; }
+  :root { --lila: #8b5cf6; --pink: #ec4899; --cyan: #22d3ee; --glas: rgba(255,255,255,.07); --rand: rgba(255,255,255,.14); }
+  body {
+    font-family: "Space Grotesk", system-ui, sans-serif; color: #f1f0ff; height: 100vh; display: flex; flex-direction: column;
+    background: #0b0a1f; overflow: hidden; position: relative;
+  }
+  /* leuchtende Farbkugeln im Hintergrund */
+  body::before, body::after {
+    content: ""; position: fixed; width: 520px; height: 520px; border-radius: 50%; filter: blur(110px); opacity: .55; z-index: -1;
+    animation: schweben 18s ease-in-out infinite alternate;
+  }
+  body::before { background: var(--lila); top: -160px; left: -140px; }
+  body::after { background: var(--pink); bottom: -200px; right: -160px; animation-delay: -9s; }
+  @keyframes schweben { to { transform: translate(120px, 80px) scale(1.15); } }
+
+  header {
+    margin: 14px auto 0; width: calc(100% - 24px); max-width: 900px; padding: 12px 16px; border-radius: 20px;
+    background: var(--glas); border: 1px solid var(--rand); backdrop-filter: blur(16px);
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 1.4rem; flex: 1; font-weight: 700; letter-spacing: -.5px;
+    background: linear-gradient(90deg, var(--cyan), var(--lila), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  select, button, input, textarea {
+    font: inherit; color: #f1f0ff; border-radius: 12px; border: 1px solid var(--rand); padding: 9px 12px;
+    background: rgba(255,255,255,.06); outline: none; transition: .2s;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34,211,238,.25); }
+  option { background: #1a1838; color: #f1f0ff; }
   button { cursor: pointer; }
-  #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; max-width: 800px; width: 100%; margin: 0 auto; }
-  .msg { padding: 12px 14px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; line-height: 1.5; }
-  .user { background: #3b5bdb; color: white; align-self: flex-end; }
-  .ai { background: white; align-self: flex-start; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .error { background: #ffe3e3; color: #a51111; align-self: center; }
-  .msg .bilder { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-  .msg .bilder img { height: 60px; border-radius: 6px; }
-  form { display: flex; gap: 8px; padding: 12px; max-width: 800px; width: 100%; margin: 0 auto; }
-  textarea { flex: 1; resize: none; height: 52px; }
-  .blau { background: #3b5bdb; color: white; border: none; padding: 0 20px; }
-  .blau:disabled { opacity: .5; }
-  #keyBox { background: #fff8db; padding: 14px; text-align: center; display: none; }
-  #keyBox input { width: min(400px, 90%); margin: 8px 0; }
-  #keyBox a { color: #3b5bdb; }
+  button:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+  textarea::placeholder, input::placeholder { color: #a5a3c9; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; max-width: 900px; width: 100%; margin: 0 auto; }
+  #chat::-webkit-scrollbar { width: 8px; }
+  #chat::-webkit-scrollbar-thumb { background: var(--rand); border-radius: 8px; }
+  .msg { padding: 13px 16px; border-radius: 18px; max-width: 85%; white-space: pre-wrap; line-height: 1.55; animation: rein .35s ease; }
+  @keyframes rein { from { opacity: 0; transform: translateY(10px); } }
+  .user { background: linear-gradient(135deg, var(--lila), var(--pink)); align-self: flex-end; border-bottom-right-radius: 6px; box-shadow: 0 8px 24px rgba(236,72,153,.3); }
+  .ai { background: var(--glas); border: 1px solid var(--rand); backdrop-filter: blur(16px); align-self: flex-start; border-bottom-left-radius: 6px; }
+  .error { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.5); color: #fecaca; align-self: center; }
+  .msg .bilder { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .msg .bilder img { height: 60px; border-radius: 10px; border: 2px solid rgba(255,255,255,.4); }
+
+  form {
+    display: flex; gap: 8px; padding: 8px; margin: 0 auto 14px; max-width: 900px; width: calc(100% - 24px);
+    background: var(--glas); border: 1px solid var(--rand); border-radius: 20px; backdrop-filter: blur(16px);
+  }
+  textarea { flex: 1; resize: none; height: 52px; border: none; background: transparent; }
+  textarea:focus { box-shadow: none; }
+  .blau {
+    background: linear-gradient(135deg, var(--cyan), var(--lila)); color: white; border: none; padding: 0 22px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(139,92,246,.45);
+  }
+  .blau:hover { background: linear-gradient(135deg, var(--cyan), var(--pink)); }
+  .blau:disabled { opacity: .5; transform: none; }
+
+  #keyBox {
+    display: none; text-align: center; margin: 12px auto 0; max-width: 900px; width: calc(100% - 24px); padding: 16px; border-radius: 18px;
+    background: rgba(250,204,21,.1); border: 1px solid rgba(250,204,21,.45); backdrop-filter: blur(16px);
+  }
+  #keyBox input { width: min(400px, 90%); margin: 10px 0; }
+  #keyBox a { color: var(--cyan); }
 
   /* Probe-Bereich */
-  #probeBox { display: none; background: white; max-width: 800px; width: calc(100% - 24px); margin: 12px auto 0; padding: 14px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  #probeBox h2 { font-size: 1rem; margin-bottom: 10px; }
-  .zeile { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  #vorschau { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  #probeBox {
+    display: none; max-width: 900px; width: calc(100% - 24px); margin: 12px auto 0; padding: 16px; border-radius: 20px;
+    background: var(--glas); border: 1px solid var(--rand); backdrop-filter: blur(16px); position: relative; overflow: hidden;
+  }
+  #probeBox::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--cyan), var(--lila), var(--pink)); }
+  #probeBox h2 { font-size: 1.05rem; margin-bottom: 12px; }
+  label { display: flex; align-items: center; gap: 6px; }
+  .zeile { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  #vorschau { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .thumb { position: relative; }
-  .thumb img { height: 80px; border-radius: 8px; border: 1px solid #cdd3e0; display: block; }
-  .thumb .nr { position: absolute; top: 4px; left: 4px; background: #3b5bdb; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
-  .thumb .weg { position: absolute; top: 2px; right: 2px; background: #e03131; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; padding: 0; font-size: .8rem; }
-  #infoText { width: 100%; height: 70px; resize: vertical; margin-bottom: 10px; }
-  #probeStart { padding: 10px 20px; }
-  .hinweis { font-size: .85rem; color: #5c667a; }
+  .thumb img { height: 80px; border-radius: 12px; border: 2px solid var(--rand); display: block; }
+  .thumb .nr { position: absolute; top: 5px; left: 5px; background: linear-gradient(135deg, var(--cyan), var(--lila)); color: white; border-radius: 50%; width: 24px; height: 24px; font-size: .8rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .thumb .weg { position: absolute; top: 3px; right: 3px; background: #ef4444; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; padding: 0; font-size: .75rem; }
+  #infoText { width: 100%; height: 70px; resize: vertical; margin-bottom: 12px; }
+  #probeStart { padding: 11px 22px; }
+  .hinweis { font-size: .85rem; color: #a5a3c9; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🎓 Schul-KI</h1>
+  <h1>✦ Schul-KI</h1>
   <select id="fach">
     <option>Allgemein</option><option>Mathe</option><option>Deutsch</option>
     <option>Englisch</option><option>Physik</option><option>Chemie</option>
